@@ -13,14 +13,14 @@
   <a href="https://docs.swoopads.xyz/mobile/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/docs-mobile-dark.svg"><img alt="Swoop Ads mobile docs" src="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/docs-mobile-light.svg" height="40"></picture></a>
   <a href="https://app.swoopads.xyz"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/app-dark.svg"><img alt="Open the Swoop Ads app" src="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/app-light.svg" height="40"></picture></a>
   <a href="https://t.me/SwoopAdsBot"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/bot-dark.svg"><img alt="Swoop Ads bot on Telegram" src="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/bot-light.svg" height="40"></picture></a>
-  <a href="https://github.com/gully-labs/swoop-mobile"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/github-dark.svg"><img alt="swoop-mobile on GitHub" src="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/github-light.svg" height="40"></picture></a>
+  <a href="https://github.com/swoopads/swoop-mobile"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/github-dark.svg"><img alt="swoop-mobile on GitHub" src="https://raw.githubusercontent.com/gully-labs/.github/main/brand/readme/buttons/swoop/github-light.svg" height="40"></picture></a>
 </p>
 <p align="center">
-  <a href="https://github.com/gully-labs/swoop-mobile/blob/HEAD/LICENSE"><img alt="Licence" src="https://img.shields.io/github/license/gully-labs/swoop-mobile?color=FF5A36"></a>
+  <a href="https://github.com/swoopads/swoop-mobile/blob/HEAD/LICENSE"><img alt="Licence" src="https://img.shields.io/github/license/swoopads/swoop-mobile?color=FF5A36"></a>
 </p>
 
 **What it is:** Native Swoop Ads SDKs for phone apps and games: Kotlin, Swift, React Native and Unity. **Not published** to any registry yet. MIT.  
-**Install:** `git clone https://github.com/gully-labs/swoop-mobile && cd swoop-mobile/android`  
+**Install:** `git clone https://github.com/swoopads/swoop-mobile && cd swoop-mobile/android`  
 **First call:** `gradle test :sample:assembleDebug`: builds the Android library and sample app (Gradle 8+, JDK 17)
 
 ---
@@ -40,11 +40,11 @@ loads no remote script (its own policy is `default-src 'none'; frame-src <unit o
 Nothing is on a package registry yet. Today you can build the Android library and its sample app from a checkout:
 
 ```sh
-git clone https://github.com/gully-labs/swoop-mobile && cd swoop-mobile/android
+git clone https://github.com/swoopads/swoop-mobile && cd swoop-mobile/android
 gradle test :sample:assembleDebug   # Gradle 8+, JDK 17 and the Android SDK (no wrapper in the repo yet)
 ```
 
-iOS: add `https://github.com/gully-labs/swoop-mobile` in Xcode with Swift Package Manager (branch `main`); the UIKit/SwiftUI layer has not been compiled on a Mac yet. Integration guide: [docs.swoopads.xyz/mobile](https://docs.swoopads.xyz/mobile/?utm_source=github&utm_medium=readme&utm_campaign=swoop-mobile) · Swoop Ads: [swoopads.xyz](https://swoopads.xyz/?utm_source=github&utm_medium=readme&utm_campaign=swoop-mobile). Star the repo to follow the first release.
+iOS: add `https://github.com/swoopads/swoop-mobile` in Xcode with Swift Package Manager (branch `main`); the UIKit/SwiftUI layer has not been compiled on a Mac yet. Integration guide: [docs.swoopads.xyz/mobile](https://docs.swoopads.xyz/mobile/?utm_source=github&utm_medium=readme&utm_campaign=swoop-mobile) · Swoop Ads: [swoopads.xyz](https://swoopads.xyz/?utm_source=github&utm_medium=readme&utm_campaign=swoop-mobile). Star the repo to follow the first release.
 
 | Folder | What | State (2026-11-29) |
 |---|---|---|

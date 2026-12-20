@@ -48,7 +48,7 @@ publishing {
                 licenses { license { name.set("MIT License"); url.set("https://opensource.org/license/mit") } }
                 developers { developer { id.set("gully-labs"); name.set("Gully Labs"); email.set("team@gullylabs.xyz") } }
                 scm {
-                    url.set("https://github.com/gully-labs/swoop-mobile")
+                    url.set("https://github.com/swoopads/swoop-mobile")
                     connection.set("scm:git:https://github.com/gully-labs/swoop-mobile.git")
                 }
             }
