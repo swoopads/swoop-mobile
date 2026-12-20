@@ -29,7 +29,7 @@ Nothing here has been published. Do these in order; each step names who acts.
 - Alternative without Sonatype: GitHub Packages (needs a token for every consumer: worse for a public SDK).
 
 ## 2. iOS: Swift Package tag
-- The repository gully-labs/swoop-mobile must be public for apps to add it by URL (today private). Owner decides; then Claude tags `0.1.0` (SemVer tag,
+- The repository swoopads/swoop-mobile must be public for apps to add it by URL (today private). Owner decides; then Claude tags `0.1.0` (SemVer tag,
   no `v`, which SwiftPM expects) after the macOS workflow is green.
 - Optional later: CocoaPods trunk (owner account) and a signed XCFramework (Apple "Upcoming third-party SDK requirements" page is
   unread: check whether Swoop would need a signature).

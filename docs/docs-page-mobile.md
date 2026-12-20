@@ -19,7 +19,7 @@ app.swoopads.xyz > Install > App. Copy the **site key** (`pk_…`). It is public
 | Platform | Install (not published yet) |
 |---|---|
 | Android (Kotlin/Java, minSdk 24) | `implementation("xyz.swoopads:swoop-android:0.1.0")` |
-| iOS (Swift, iOS 15+) | Xcode > Add Package > `https://github.com/gully-labs/swoop-mobile` > version `0.1.0` > SwoopAds |
+| iOS (Swift, iOS 15+) | Xcode > Add Package > `https://github.com/swoopads/swoop-mobile` > version `0.1.0` > SwoopAds |
 | React Native / Expo | `npm install @swoopads/react-native` |
 | Unity 2021.3+ | Package Manager > Add package from git URL > `https://github.com/gully-labs/swoop-mobile.git?path=unity/com.swoopads.sdk#v0.1.0` |
 
