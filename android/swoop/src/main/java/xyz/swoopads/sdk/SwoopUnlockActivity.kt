@@ -23,6 +23,9 @@ import android.widget.VideoView
  * Plays one rewarded unlock ad full screen. Labelled "Ad" with the advertiser's name the whole time; Close is there from the
  * first second (closing early opens nothing and costs nothing). Only time the clip plays with this screen in front counts.
  * The quarters and the end are reported as they happen; Swoop's server does the timing and the counting.
+ *
+ * The screen is built in code with its own colours and words, so a change of theme, language, font size or screen size
+ * does not rebuild it (see configChanges in the manifest): the ad goes on.
  */
 class SwoopUnlockActivity : Activity() {
     private companion object {
@@ -32,6 +35,8 @@ class SwoopUnlockActivity : Activity() {
         const val CORAL = 0xFFFF5A36.toInt()
         const val SUN = 0xFFFFC21A.toInt()
         const val MUTED = 0xFFB7BAE6.toInt()
+        /** from this screen coming up to the clip playing (the start call and the first buffer together) */
+        const val READY_MS = 15_000L
     }
 
     private lateinit var ad: UnlockAd
@@ -47,6 +52,15 @@ class SwoopUnlockActivity : Activity() {
     private var ended = false
     private var closed = false
     private var asking = false
+    /** this screen is in front (between onResume and onPause) */
+    private var resumed = false
+    /** "shown" was told to the app: once per ad, whatever the player does */
+    private var shown = false
+    private var ticking = false
+    /** where the clip was when the screen left the front: the player starts over after that, and is sent back here */
+    private var resumeAt = 0
+    private var spinner: View? = null
+    private val notReady = Runnable { if (!shown) end(UnlockResult.Failed("timeout")) }
     private var sheetView: View? = null
     private var testLabel: View? = null
     /** set when the end card is up: Back then means its main button */
@@ -77,13 +91,32 @@ class SwoopUnlockActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val a = SwoopUnlock.pendingAd
         // the system may bring this screen back without its ad (process death): nothing to play, nothing counted
-        if (a == null || savedInstanceState != null) return end(UnlockResult.Failed("interrupted"))
-        ad = a
+        val take = if (savedInstanceState == null) SwoopUnlock.attach() else null
+        if (take == null) return end(UnlockResult.Failed("interrupted"))
         root = FrameLayout(this).apply { setBackgroundColor(NAVY) }
+        // until the clip plays: a spinner and a way out, never an empty screen; and not for ever
+        val wait = ProgressBar(this).apply { contentDescription = "The ad is loading" }
+        spinner = wait
+        root.addView(wait, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        val early = flat("Close") { end(UnlockResult.Closed) }
+        root.addView(early, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, px(12), px(8), 0) })
+        setContentView(root)
+        root.postDelayed(notReady, READY_MS)
+        val (loaded, session) = take
+        if (loaded != null) return play(loaded, early)
+        // shown for a session (mediation): the ad starts on the server now, at show
+        SwoopUnlock.load(session.orEmpty()) { got, reason ->
+            if (closed) return@load
+            if (got == null) end(UnlockResult.Failed(reason ?: "no_ad")) else play(got, early)
+        }
+    }
+
+    private fun play(a: UnlockAd, early: View) {
+        ad = a
+        root.removeView(early)
         video = VideoView(this)
-        root.addView(video, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        root.addView(video, 0, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
 
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -113,14 +146,27 @@ class SwoopUnlockActivity : Activity() {
             testLabel = t
             root.addView(t, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(px(12), 0, 0, px(16)) })
         }
-        setContentView(root)
 
+        // This runs again every time the player is rebuilt (the screen came back from the background): the app is told
+        // "shown" once, the ticker runs once, and the clip goes on where it was, with the sound as the viewer left it.
         video.setOnPreparedListener { mp ->
             player = mp
             mp.isLooping = false
-            video.start()
-            SwoopUnlock.onShown?.invoke()
-            video.post(ticker)
+            applySound()
+            if (resumeAt > 0) try { video.seekTo(resumeAt) } catch (e: Exception) { /* plays from the start */ }
+            spinner?.let { root.removeView(it) }
+            spinner = null
+            root.removeCallbacks(notReady)
+            // never under the close question, never while another screen is in front
+            if (resumed && !asking && !ended && !closed) video.start()
+            if (!shown) {
+                shown = true
+                SwoopUnlock.onShown?.invoke()
+            }
+            if (!ticking) {
+                ticking = true
+                video.post(ticker)
+            }
         }
         video.setOnCompletionListener { clipEnded() }
         video.setOnErrorListener { _, _, _ -> end(UnlockResult.Failed("media")); true }
@@ -140,10 +186,19 @@ class SwoopUnlockActivity : Activity() {
         setOnClickListener { onTap() }
     }
 
+    private fun applySound() {
+        try { player?.setVolume(if (muted) 0f else 1f, if (muted) 0f else 1f) } catch (e: Exception) { /* the player is gone */ }
+    }
+
     private fun toggleSound() {
         muted = !muted
-        try { player?.setVolume(if (muted) 0f else 1f, if (muted) 0f else 1f) } catch (e: Exception) { /* the player is gone */ }
+        applySound()
         soundBtn.text = if (muted) "Sound on" else "Sound off"
+    }
+
+    /** Plays only with this screen in front, the question closed and the clip not over. */
+    private fun resumeClip() {
+        if (::video.isInitialized && player != null && resumed && !asking && !ended && !closed) try { video.start() } catch (e: Exception) { /* the player is being rebuilt: onPrepared starts it */ }
     }
 
     private fun askClose() {
@@ -154,9 +209,9 @@ class SwoopUnlockActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Close the ad?")
             .setMessage("The episode opens after the ad ends. You can also close and use another way in.")
-            .setPositiveButton("Keep watching") { _, _ -> asking = false; if (!ended && !closed) video.start() }
+            .setPositiveButton("Keep watching") { _, _ -> asking = false; resumeClip() }
             .setNegativeButton("Close the ad") { _, _ -> end(UnlockResult.Closed) }
-            .setOnCancelListener { asking = false; if (!ended && !closed) video.start() }
+            .setOnCancelListener { asking = false; resumeClip() }
             .show()
     }
 
@@ -168,7 +223,7 @@ class SwoopUnlockActivity : Activity() {
         while (sentQuarter < 3) SwoopUnlock.progress(ad.serve, ++sentQuarter)
         val wait = sheet()
         wait.addView(ProgressBar(this))
-        SwoopUnlock.complete(ad.serve, inViewMs) { reason -> if (!closed) endCard(reason) }
+        SwoopUnlock.complete(ad.serve, inViewMs) { reason, delivered -> if (!closed) endCard(reason, delivered) }
     }
 
     private fun sheet(): LinearLayout {
@@ -186,24 +241,25 @@ class SwoopUnlockActivity : Activity() {
         return s
     }
 
-    private fun endCard(reason: String?) {
+    private fun endCard(reason: String?, delivered: Boolean) {
         val s = sheet()
         val counted = reason == null
+        val (title, words, button) = UnlockContract.endWords(counted, delivered, ad.headline)
         fun gap(h: Int) = View(this).also { s.addView(it, LinearLayout.LayoutParams(1, px(h))) }
         s.addView(TextView(this).apply {
-            text = if (counted) "Your episode is open" else "This view could not be counted"
+            text = title
             setTextColor(PAPER); typeface = Typeface.DEFAULT_BOLD; textSize = 24f; gravity = Gravity.CENTER
         })
         gap(8)
         s.addView(TextView(this).apply {
-            text = if (counted) ad.headline else "Nothing was lost. Use another way in, or try again later."
+            text = words
             setTextColor(MUTED); textSize = 15f; gravity = Gravity.CENTER
         })
         gap(20)
         val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
         val result = if (counted) UnlockResult.Completed(ad.serve) else UnlockResult.Failed(reason ?: "not_counted")
         outcome = result
-        s.addView(solid(if (counted) "Continue" else "Back", CORAL, INK) { end(result) }, LinearLayout.LayoutParams(wrap, wrap))
+        s.addView(solid(button, CORAL, INK) { end(result) }, LinearLayout.LayoutParams(wrap, wrap))
         val link = ad.link
         if (counted && link != null) {
             gap(12)
@@ -217,23 +273,32 @@ class SwoopUnlockActivity : Activity() {
     private fun end(r: UnlockResult) {
         if (closed) return
         closed = true
+        if (::root.isInitialized) root.removeCallbacks(notReady)
         SwoopUnlock.finish(r)
         if (!isFinishing) finish()
     }
 
     override fun onPause() {
         super.onPause()
+        resumed = false
         lastTick = 0 // time in the background never counts
-        if (::video.isInitialized && !ended) try { video.pause() } catch (e: Exception) { /* not started */ }
+        if (::video.isInitialized && !ended) try {
+            // the player may be thrown away while the screen is not in front: remember where the clip was
+            val at = video.currentPosition
+            if (at > 0) resumeAt = at
+            video.pause()
+        } catch (e: Exception) { /* not started */ }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::video.isInitialized && player != null && !ended && !closed && !asking) video.start()
+        resumed = true
+        resumeClip()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::root.isInitialized) root.removeCallbacks(notReady)
         // swiped away or finished by the system: the app still gets exactly one answer
         if (!closed) {
             closed = true

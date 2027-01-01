@@ -71,4 +71,42 @@ class UnlockTest {
         assertEquals("""{"inViewMs":8000}""", UnlockContract.completeBody(8000))
         assertEquals("""{"session":"s"}""", UnlockContract.startBody("s"))
     }
+
+    // MEDIUM 3: what a mediation "load" asks (POST /v1/unlock/available); anything unreadable is "no"
+    @Test fun availableIsYesOnlyWhenTheServerSaysSo() {
+        assertEquals(true to null, UnlockContract.parseAvailable(200, """{"available":true,"reason":null}"""))
+        assertEquals(false to "no_ad", UnlockContract.parseAvailable(200, """{"available":false,"reason":"no_ad"}"""))
+        assertEquals(false to "cap_reached", UnlockContract.parseAvailable(200, """{"available":false,"reason":"cap_reached"}"""))
+        assertEquals(false to "no_ad", UnlockContract.parseAvailable(200, """{}"""))
+        assertEquals(false to "bad_session", UnlockContract.parseAvailable(401, """{"error":"x","code":"bad_session"}"""))
+        assertEquals(false to "http_404", UnlockContract.parseAvailable(404, null)) // the format is switched off
+        assertEquals(false to "network", UnlockContract.parseAvailable(-1, null))
+        assertEquals(false to "bad_body", UnlockContract.parseAvailable(200, "<html>"))
+    }
+
+    // MEDIUM 2: a lost progress or finish call is sent again; an answer the server decided on is not
+    @Test fun aLostCallIsTriedAgainAFinalAnswerIsNot() {
+        assertEquals(800L, UnlockContract.retryDelayMs(-1, null, 3))
+        assertEquals(800L, UnlockContract.retryDelayMs(503, null, 1))
+        assertEquals(800L, UnlockContract.retryDelayMs(429, "rate_limited", 2))
+        assertEquals(400L, UnlockContract.retryDelayMs(422, "too_fast", 2))
+        for (f in listOf(200 to null, 400 to null, 401 to "bad_session", 404 to null, 409 to "already_completed", 410 to "expired", 422 to "not_watched", 422 to "not_in_view"))
+            assertEquals("$f", -1L, UnlockContract.retryDelayMs(f.first, f.second, 3))
+        // and never for ever: the last try is the last
+        assertEquals(-1L, UnlockContract.retryDelayMs(-1, null, 0))
+        assertEquals(-1L, UnlockContract.retryDelayMs(503, null, 0))
+        assertTrue(UnlockContract.TRIES in 2..6)
+        assertTrue(UnlockContract.isGone(404) && UnlockContract.isGone(410))
+        assertFalse(UnlockContract.isGone(422) || UnlockContract.isGone(-1) || UnlockContract.isGone(200))
+    }
+
+    // the last screen says "open" only when the app's server has answered Swoop's message
+    @Test fun openIsSaidOnlyWhenTheAppsServerAnswered() {
+        assertEquals(Triple("Your episode is open", "Watch The Glass Orchard", "Continue"), UnlockContract.endWords(true, true, "Watch The Glass Orchard"))
+        val waiting = UnlockContract.endWords(true, false, "Watch The Glass Orchard")
+        assertEquals("Your ad is counted", waiting.first)
+        assertFalse("${waiting.first} ${waiting.second}".contains("is open"))
+        assertEquals("This view could not be counted", UnlockContract.endWords(false, false, "x").first)
+        assertEquals("Back", UnlockContract.endWords(false, true, "x").third)
+    }
 }

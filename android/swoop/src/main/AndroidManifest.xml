@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application>
         <activity android:name="xyz.swoopads.sdk.SwoopOffersActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:configChanges="orientation|screenSize|keyboardHidden" />
-        <activity android:name="xyz.swoopads.sdk.SwoopUnlockActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity android:name="xyz.swoopads.sdk.SwoopUnlockActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection|density|fontScale|touchscreen|mcc|mnc" />
         <activity android:name="xyz.swoopads.sdk.SwoopRewardedActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize|keyboardHidden" />
     </application>
 </manifest>
