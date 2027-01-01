@@ -1,0 +1,1 @@
+-keep class xyz.swoopads.adapter.admob.SwoopAdMobAdapter { *; }

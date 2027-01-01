@@ -125,6 +125,8 @@ tokens or money). The viewer taps an offer ("Watch a 15 s clip for 20 points"); 
 Caps (server): 3 clips a day per person, 1 per sponsor a day. The `apps` surface is behind the server flag `REWARDED_APPS`
 (gully-offerwall, default off); until it is on, step 1 answers `400` and the SDK shows nothing.
 
+Rewarded unlock (an ad as one way to open an episode, with a server-to-server confirmation) is a separate unit: `docs/rewarded-unlock.md`. Not released.
+
 ## 9. Test mode
 
 `testMode = true`: no network at all. Banners draw a built-in grey card at the chosen size labelled `Test ad · Swoop`, native ads

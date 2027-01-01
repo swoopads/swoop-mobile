@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "swoop-android"
-include(":swoop", ":sample")
+include(":swoop", ":sample", ":adapter-admob", ":adapter-applovin")
